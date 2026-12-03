@@ -1,0 +1,1 @@
+CREATE TABLE playback_progress(user_id TEXT NOT NULL,item_id TEXT NOT NULL,session_id TEXT NOT NULL REFERENCES playback_sessions(id),sequence INTEGER NOT NULL,position_ticks INTEGER NOT NULL,duration_ticks INTEGER NOT NULL,finished INTEGER NOT NULL,session_started TEXT NOT NULL,updated_at REAL NOT NULL,PRIMARY KEY(user_id,item_id));

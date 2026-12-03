@@ -9,5 +9,14 @@ services:
     volumes:
       - cinema-data:/data
     restart: unless-stopped
+  worker:
+    build: .
+    env_file: .env
+    environment:
+      CINEMA_DATA: /data
+    command: ["python", "scripts/run_worker.py", "--loop"]
+    volumes:
+      - cinema-data:/data
+    restart: unless-stopped
 volumes:
   cinema-data:

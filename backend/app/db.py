@@ -1,5 +1,6 @@
 """Transactional, checksum-protected SQLite migrations. No implicit script commits."""
 
+import os
 import hashlib
 import sqlite3
 from contextlib import closing
@@ -10,8 +11,9 @@ MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
 def connect(path):
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     con = sqlite3.connect(path, timeout=10)
+    os.chmod(path, 0o600)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode=WAL")
     con.execute("PRAGMA foreign_keys=ON")

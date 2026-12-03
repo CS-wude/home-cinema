@@ -115,6 +115,18 @@ class JobStore:
                     ).fetchone()
                 )
 
+    def renew(self, job_id, worker_id, lease_token, *, now=None, lease_seconds=300):
+        now = time.time() if now is None else now
+        if lease_seconds <= 0:
+            raise ValueError("Lease must be positive")
+        with self.transaction() as con:
+            return bool(
+                con.execute(
+                    "UPDATE jobs SET lease_until=?,updated_at=? WHERE id=? AND worker_id=? AND lease_token=? AND lease_until>? AND state IN ('running','reconciling')",
+                    (now + lease_seconds, now, job_id, worker_id, lease_token, now),
+                ).rowcount
+            )
+
     def finish(self, job_id, worker_id, lease_token, *, now=None):
         now = time.time() if now is None else now
         with self.transaction() as con:

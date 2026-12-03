@@ -27,7 +27,15 @@ class Settings:
 
     @classmethod
     def from_env(cls):
-        names = ("sonarr", "radarr", "prowlarr", "qbittorrent", "jellyfin")
+        names = (
+            "sonarr",
+            "radarr",
+            "prowlarr",
+            "qbittorrent",
+            "jellyfin",
+            "holyarrs",
+            "sabnzbd",
+        )
         return cls(
             Path(os.getenv("CINEMA_DATA", "./data")) / "cinema.sqlite",
             os.getenv("CINEMA_TOKEN", ""),
@@ -41,10 +49,16 @@ class Settings:
                         "password",
                         "user_id",
                         "public_url",
+                        "quality_profile_id",
+                        "root_folder_path",
+                        "category",
                     )
                 }
                 for name in names
             },
+            worker_poll_seconds=float(os.getenv("CINEMA_WORKER_POLL_SECONDS", "2")),
+            session_ttl=int(os.getenv("CINEMA_SESSION_TTL", "86400")),
+            offline_grant_ttl_seconds=int(os.getenv("CINEMA_OFFLINE_TTL", "259200")),
         )
 
 

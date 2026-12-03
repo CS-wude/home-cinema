@@ -3,3 +3,7 @@ uvicorn==0.39.0
 httpx==0.28.1
 
 python-dotenv==1.2.1
+
+cryptography==51.0.0
+
+pywebpush==2.5.0

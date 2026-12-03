@@ -1,28 +1,31 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
-export type Media = {
-  id: string;
-  title: string;
+import { usePlayer, type Playable } from "./features/player/Player";
+export type Media = Playable & {
   year: number;
-  kind: string;
-  url: string | null;
   progress: number;
   played: boolean;
-  series_title?: string;
-  season?: number;
-  number?: number;
 };
 type Home = {
   resume: { items: Media[]; error: string | null };
   latest: { items: Media[]; error: string | null };
 };
 export function MediaCards({ items }: { items: Media[] }) {
+  const { play } = usePlayer();
   return (
     <div className="library">
       {items.map((item) => (
         <article key={item.id}>
           <div className="library-art">
-            {item.kind === "Series" ? "▦" : "▶"}
+            <img
+              src={`/api/v1/library/${encodeURIComponent(item.id)}/image`}
+              alt=""
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+            />
+            <span>{item.kind === "Series" ? "▦" : "▶"}</span>
           </div>
           <h3>
             {item.series_title ? item.series_title + " · " : ""}
@@ -40,24 +43,20 @@ export function MediaCards({ items }: { items: Media[] }) {
                 ? `已观看 ${(item.progress * 100).toFixed(0)}%`
                 : ""}
           </span>
-          {item.url ? (
-            <a
-              className="play"
-              href={item.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              在播放器打开 ↗
-            </a>
-          ) : (
-            <small>尚未配置播放地址</small>
-          )}
+          <button className="play" onClick={() => play(item)}>
+            {item.kind === "Series"
+              ? "选择集数"
+              : item.progress > 0 && !item.played
+                ? "继续播放"
+                : "播放"}
+          </button>
         </article>
       ))}
     </div>
   );
 }
 export function MediaPanel({ token }: { token: string }) {
+  const { revision: playbackRevision } = usePlayer();
   const [items, setItems] = useState<Media[]>([]),
     [home, setHome] = useState<Home | null>(null),
     [q, setQ] = useState(""),
@@ -65,9 +64,6 @@ export function MediaPanel({ token }: { token: string }) {
     [loading, setLoading] = useState(true),
     [revision, setRevision] = useState(0),
     [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string | null>(null),
-    [episodes, setEpisodes] = useState<Media[] | null>(null),
-    [episodeError, setEpisodeError] = useState("");
   useEffect(() => {
     const c = new AbortController();
     setLoading(true);
@@ -92,22 +88,12 @@ export function MediaPanel({ token }: { token: string }) {
   useEffect(() => {
     const c = new AbortController();
     api<Home>(token, "home", undefined, c.signal)
-      .then(setHome)
+      .then((result) => {
+        if (!c.signal.aborted) setHome(result);
+      })
       .catch(() => {});
     return () => c.abort();
-  }, [token, revision]);
-  useEffect(() => {
-    setEpisodes(null);
-    setEpisodeError("");
-    if (!selected) return;
-    const c = new AbortController();
-    api<Media[]>(token, `library/${selected}/episodes`, undefined, c.signal)
-      .then(setEpisodes)
-      .catch((e) => {
-        if (!c.signal.aborted) setEpisodeError(e.message);
-      });
-    return () => c.abort();
-  }, [token, selected]);
+  }, [token, revision, playbackRevision]);
   return (
     <>
       {home?.resume.items.length ? (
@@ -131,7 +117,6 @@ export function MediaPanel({ token }: { token: string }) {
           onChange={(e) => {
             setQ(e.target.value);
             setPage(1);
-            setSelected(null);
           }}
           placeholder="输入片名或剧名"
         />
@@ -153,7 +138,6 @@ export function MediaPanel({ token }: { token: string }) {
               disabled={page === 1 || loading}
               onClick={() => {
                 setPage((x) => x - 1);
-                setSelected(null);
               }}
             >
               上一页
@@ -163,39 +147,12 @@ export function MediaPanel({ token }: { token: string }) {
               disabled={items.length < 60 || loading}
               onClick={() => {
                 setPage((x) => x + 1);
-                setSelected(null);
               }}
             >
               下一页
             </button>
           </div>
-          <div className="series-actions">
-            {items
-              .filter((x) => x.kind === "Series")
-              .map((x) => (
-                <button
-                  key={x.id}
-                  onClick={() => setSelected(x.id === selected ? null : x.id)}
-                >
-                  {x.id === selected ? "收起" : "选择集数"} · {x.title}
-                </button>
-              ))}
-          </div>
         </>
-      )}
-      {selected && (
-        <section className="setup">
-          <h2>选择一集播放</h2>
-          {episodeError ? (
-            <div role="alert" className="error">
-              {episodeError}
-            </div>
-          ) : episodes ? (
-            <MediaCards items={episodes} />
-          ) : (
-            <p>正在读取集数…</p>
-          )}
-        </section>
       )}
       {!q && home?.latest.items.length ? (
         <>

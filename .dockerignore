@@ -5,3 +5,16 @@ data
 frontend/node_modules
 frontend/dist
 **/__pycache__
+.venv312
+.superpowers
+artifacts
+backups
+recovered
+apps/mobile/node_modules
+apps/mobile/ios/Pods
+apps/mobile/ios/build
+apps/mobile/android/.gradle
+apps/mobile/android/build
+apps/mobile/android/app/build
+**/*.key
+**/*.keystore

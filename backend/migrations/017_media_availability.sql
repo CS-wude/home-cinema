@@ -1,0 +1,1 @@
+CREATE TABLE media_availability(user_id TEXT NOT NULL REFERENCES members(id),media_key TEXT NOT NULL REFERENCES media_catalog(media_key),policy_revision INTEGER NOT NULL,jellyfin_user_id TEXT NOT NULL,payload TEXT NOT NULL,observed_at REAL NOT NULL,PRIMARY KEY(user_id,media_key));

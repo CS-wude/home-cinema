@@ -1,0 +1,32 @@
+.account-page {
+  width: min(100%, 980px);
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 48px) 48px;
+}
+
+.account-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  height: auto;
+  min-height: 64px;
+  padding: 12px clamp(20px, 4vw, 48px);
+}
+
+.account-nav.with-cinema-sidebar {
+  padding-left: calc(230px + clamp(20px, 4vw, 48px));
+}
+
+.account-page input[type="checkbox"] {
+  width: auto;
+}
+
+.account-page form button + button {
+  margin-left: 8px;
+}
+
+@media (max-width: 800px) {
+  .account-nav.with-cinema-sidebar {
+    padding-left: 96px;
+  }
+}

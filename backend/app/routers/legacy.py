@@ -550,6 +550,7 @@ def media_item(item):
         "season": item.get("ParentIndexNumber"),
         "number": item.get("IndexNumber"),
         "series_title": item.get("SeriesName"),
+        "series_id": item.get("SeriesId"),
         "provider_ids": {
             k: str(v)
             for k, v in (item.get("ProviderIds") or {}).items()
@@ -661,6 +662,11 @@ async def readiness():
     }
 
 
-dist = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+dist = Path(
+    os.getenv(
+        "CINEMA_WEB_ROOT",
+        str(Path(__file__).resolve().parents[3] / "frontend" / "dist"),
+    )
+)
 if dist.exists():
     app.mount("/", StaticFiles(directory=dist, html=True), name="web")

@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "家庭影院",
+    "slug": "home-cinema",
+    "version": "1.0.0",
+    "ios": { "bundleIdentifier": "local.homecinema.mobile" },
+    "android": { "package": "local.homecinema.mobile" },
+    "plugins": ["expo-secure-store", "expo-video", "expo-notifications"]
+  }
+}

@@ -18,7 +18,7 @@ export class CinemaClient {
   async request<T>(
     path: Extract<keyof paths, `/api/v1/${string}`>,
     options: {
-      method?: "GET" | "POST" | "PUT" | "DELETE";
+      method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
       pathParams?: Record<string, string | number>;
       query?: Record<string, string | number>;
       body?: unknown;
@@ -41,6 +41,7 @@ export class CinemaClient {
       {
         method: options.method || "GET",
         credentials: "same-origin",
+        redirect: "error",
         signal: options.signal,
         headers: {
           ...(token ? { Authorization: "Bearer " + token } : {}),
@@ -52,6 +53,7 @@ export class CinemaClient {
           options.body === undefined ? undefined : JSON.stringify(options.body),
       },
     );
+    if (response.status === 204) return undefined as T;
     const body = await response.json().catch(() => null);
     if (!response.ok) {
       const envelope: ErrorEnvelope =

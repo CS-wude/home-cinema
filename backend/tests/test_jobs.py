@@ -69,3 +69,20 @@ def test_worker_timeout_reconciles_instead_of_reexecuting(tmp_path):
     assert worker.run_once(now=10)
     assert handler.writes == 1
     assert store.get_by_operation("remote:1")["state"] == "succeeded"
+
+
+def test_terminal_failure_never_retries(tmp_path):
+    from backend.app.jobs import JobStore
+    from backend.app.worker import Worker, TerminalJobError
+
+    store = JobStore(tmp_path / "db.sqlite")
+    job = store.enqueue("unsupported", "write", {}, now=0)
+
+    class Handler:
+        def execute(self, job):
+            raise TerminalJobError("unsupported")
+
+    worker = Worker(store, {"write": Handler()}, lease_seconds=300)
+    worker.run_once(now=1)
+    assert store.get(job["id"])["state"] == "failed"
+    assert store.claim_next("other", now=1000) is None

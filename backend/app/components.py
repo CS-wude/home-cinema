@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from .config import current_settings
 
 SERVICES = {
+    "holyarrs": "媒体自动化引擎",
     "sonarr": "剧集引擎",
     "radarr": "电影引擎",
     "prowlarr": "资源索引",

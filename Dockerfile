@@ -6,9 +6,11 @@ COPY frontend/ ./
 RUN npm run build
 FROM python:3.12-slim
 WORKDIR /app
-COPY backend/requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/requirements.lock ./
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock
 COPY backend/app ./backend/app
+COPY backend/migrations ./backend/migrations
+COPY scripts ./scripts
 COPY --from=web /build/dist ./frontend/dist
 RUN useradd -u 10001 -m cinema && mkdir /data && chown cinema:cinema /data
 USER cinema

@@ -1,0 +1,2 @@
+CREATE TABLE sources(id TEXT PRIMARY KEY,name TEXT NOT NULL,type TEXT NOT NULL,config_cipher TEXT NOT NULL,allowed_roles TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1,enabled INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE source_candidates(user_id TEXT NOT NULL,candidate_id TEXT NOT NULL,source_id TEXT NOT NULL REFERENCES sources(id),source_revision INTEGER NOT NULL,public_data TEXT NOT NULL,private_cipher TEXT NOT NULL,expires_at REAL NOT NULL,PRIMARY KEY(user_id,candidate_id));

@@ -1,0 +1,2 @@
+CREATE TABLE cleanup_previews(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL REFERENCES members(id),revision INTEGER NOT NULL DEFAULT 1,state TEXT NOT NULL,expires_at REAL NOT NULL,retained_until REAL NOT NULL,manifest_cipher TEXT NOT NULL);
+CREATE TABLE library_audit(id TEXT PRIMARY KEY,actor_id TEXT NOT NULL REFERENCES members(id),item_id TEXT NOT NULL,action TEXT NOT NULL,created_at REAL NOT NULL);

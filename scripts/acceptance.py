@@ -49,12 +49,14 @@ def stream_probe(base, token, item_id):
 
 
 def run(args):
-    token = os.getenv("CINEMA_TOKEN", "")
-    if len(token) < 24:
-        raise ValueError("CINEMA_TOKEN is missing or too short")
+    token = os.getenv("CINEMA_ACCESS_TOKEN", "")
+    if not token:
+        raise ValueError(
+            "CINEMA_ACCESS_TOKEN must be a current device access token; bootstrap tokens are not accepted after initialization"
+        )
     report = {
         "mode": "real-services",
-        "device_decode": "not_verified",
+        "device_decode": "not_run",
         "checks": [],
         "complete_chain": False,
     }
@@ -72,105 +74,114 @@ def run(args):
     ) as client:
 
         def get(path, **params):
-            r = client.get("/api/" + path, params=params)
-            if r.status_code != 200:
+            response = client.get("/api/v1/" + path, params=params)
+            if response.status_code != 200:
                 raise ValueError(
-                    "API " + path.split("?")[0] + " returned HTTP " + str(r.status_code)
+                    "Platform API request failed with HTTP " + str(response.status_code)
                 )
-            return r.json()
+            return response.json()
 
-        services = get("services")
-        record(
-            "services",
-            all(s["status"] == "ready" for s in services),
-            [{"id": s["id"], "status": s["status"]} for s in services],
-        )
-        ready = get("readiness")
-        record("configuration", evaluate_readiness(ready))
-        found = get("discover", q=args.query, kind=args.kind)
-        record(
-            "metadata_search",
-            not found["titles"]["error"] and bool(found["titles"]["items"]),
-        )
-        resources = get("resources", q=args.query)
-        record("source_search", bool(resources), {"count": len(resources)})
-        if args.submit:
-            if not args.external_id or not args.profile or not args.folder:
-                raise ValueError(
-                    "--submit requires --external-id, --profile and --folder"
-                )
-            response = client.post(
-                "/api/requests",
-                json={
-                    "kind": args.kind,
-                    "external_id": args.external_id,
-                    "quality_profile_id": args.profile,
-                    "root_folder": args.folder,
-                },
+        actor = get("auth/me")
+        record("member_session", bool(actor.get("user_id")))
+        found = get("family/search", q=args.query, kind=args.kind)
+        record("metadata_search", bool(found))
+        if actor.get("role") != "child":
+            resources = get("sources/search", q=args.query)
+            record(
+                "configured_source_search",
+                bool(resources["items"]),
+                {"partial": resources["partial"], "count": len(resources["items"])},
             )
-            record("request_submit", response.status_code == 200)
+        if args.submit:
+            if not args.external_id:
+                raise ValueError("--submit requires --external-id")
+            body = {
+                "media_key": {
+                    "kind": args.kind,
+                    "provider": "tvdb" if args.kind == "tv" else "tmdb",
+                    "external_id": str(args.external_id),
+                },
+                "scope": {"mode": "all_regular"},
+            }
+            if args.policy_id:
+                body["policy_id"] = args.policy_id
+            response = client.post("/api/v1/family/requests", json=body)
+            record("personal_request", response.status_code == 200)
             if response.status_code != 200:
                 return report
+            record(
+                "approval_state",
+                response.json().get("status") == "approved",
+                {"state": response.json().get("status")},
+            )
         if args.external_id:
             deadline = time.monotonic() + args.wait
-            states = []
             match = None
+            states = []
             while True:
-                tracked = get("tracking")
+                values = get("family/tracking")
                 match = next(
                     (
                         x
-                        for x in tracked
-                        if x["kind"] == args.kind
-                        and x["external_id"] == args.external_id
+                        for x in values
+                        if x["media_key"]["kind"] == args.kind
+                        and x["media_key"]["external_id"] == str(args.external_id)
                     ),
                     None,
                 )
                 if match:
-                    state = match["state"]
-                    if not states or states[-1] != state:
-                        states.append(state)
-                    if match.get("file_count", 0) and match["file_count"] > 0:
+                    if not states or states[-1] != match["state"]:
+                        states.append(match["state"])
+                    if match.get("scanned") is True:
                         break
                 if time.monotonic() >= deadline:
                     break
                 time.sleep(min(5, max(0, deadline - time.monotonic())))
             record(
                 "engine_file_present",
-                match is not None and bool(match.get("file_count")),
+                bool(match and match.get("imported")),
                 {"observed_states": states},
             )
-            media = get("library", q=args.query)
-            provider = "Tvdb" if args.kind == "tv" else "Tmdb"
-            local = next(
-                (
-                    x
-                    for x in media
-                    if x.get("provider_ids", {}).get(provider) == str(args.external_id)
-                ),
-                None,
+            record(
+                "member_library_exact_identity", bool(match and match.get("scanned"))
             )
-            record("library_identity", local is not None)
-            if local and args.probe_stream:
-                item_id = local["id"]
-                if local.get("kind") == "Series":
-                    episodes = get("library/" + item_id + "/episodes")
-                    item_id = episodes[0]["id"] if episodes else ""
-                probe = (
-                    stream_probe(
-                        os.getenv("JELLYFIN_URL", ""),
-                        os.getenv("JELLYFIN_API_KEY", ""),
-                        item_id,
+            if match and match.get("media_item_id") and args.probe_stream:
+                item = match["media_item_id"]
+                if match.get("media_kind") == "Series":
+                    episodes = get("family/library/" + item + "/episodes")
+                    item = episodes[0]["id"] if episodes else None
+                if item:
+                    # This explicitly requested probe creates and revokes a short-lived platform session.
+                    response = client.post(
+                        "/api/v1/playback/sessions",
+                        json={"item_id": item, "device_id": args.device_id},
                     )
-                    if item_id
-                    else {"passed": False}
-                )
-                record("media_stream_bytes", probe["passed"], probe)
-        report["complete_chain"] = False
-        report["note"] = (
-            "Device decoding, audio/subtitles, seek and restart recovery require the documented manual acceptance. This script alone never marks the complete chain passed."
-        )
-        return report
+                    record(
+                        "controlled_playback_negotiation", response.status_code == 201
+                    )
+                    if response.status_code == 201:
+                        session = response.json()
+                        try:
+                            with client.stream(
+                                "GET",
+                                session["manifest_path"],
+                                headers={"Range": "bytes=0-1023"},
+                            ) as stream:
+                                sample = next(stream.iter_bytes(1024), b"")
+                                record(
+                                    "platform_stream_bytes",
+                                    stream.status_code in (200, 206) and bool(sample),
+                                    {
+                                        "sample_bytes": len(sample),
+                                        "mode": session["mode"],
+                                    },
+                                )
+                        finally:
+                            client.delete("/api/v1/playback/sessions/" + session["id"])
+    report["note"] = (
+        "Read-only except explicit --submit or --probe-stream. Device decode, track switching, weak network, restart recovery and signatures require documented acceptance; never inferred from HTTP bytes."
+    )
+    return report
 
 
 def main():
@@ -185,8 +196,8 @@ def main():
         action="store_true",
         help="May create real downloads; use authorized media only",
     )
-    p.add_argument("--profile", type=int)
-    p.add_argument("--folder")
+    p.add_argument("--policy-id")
+    p.add_argument("--device-id", default="acceptance-probe")
     p.add_argument(
         "--wait", type=int, default=0, choices=range(0, 1801), metavar="0..1800"
     )

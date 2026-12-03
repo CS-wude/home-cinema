@@ -1,0 +1,5 @@
+CREATE TABLE favorites(user_id TEXT NOT NULL REFERENCES members(id),media_key TEXT NOT NULL REFERENCES media_catalog(media_key),created_at REAL NOT NULL,PRIMARY KEY(user_id,media_key));
+CREATE TABLE offline_grants(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES members(id),item_id TEXT NOT NULL,device_id TEXT NOT NULL,policy_revision INTEGER NOT NULL,jellyfin_user_id TEXT NOT NULL,state TEXT NOT NULL,expires_at REAL NOT NULL,created_at REAL NOT NULL,upstream_cipher TEXT NOT NULL,byte_length INTEGER,content_hash TEXT,error_code TEXT,UNIQUE(user_id,item_id,device_id,policy_revision));
+CREATE TABLE push_devices(user_id TEXT NOT NULL REFERENCES members(id),device_id TEXT NOT NULL,platform TEXT NOT NULL,token_cipher TEXT NOT NULL,updated_at REAL NOT NULL,PRIMARY KEY(user_id,device_id));
+CREATE TABLE tracking_snapshots(media_key TEXT PRIMARY KEY,payload TEXT NOT NULL,observed_at REAL NOT NULL);
+CREATE TABLE source_transfers(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES members(id),candidate_id TEXT NOT NULL,intent_cipher TEXT NOT NULL,state TEXT NOT NULL,created_at REAL NOT NULL,UNIQUE(user_id,candidate_id));
