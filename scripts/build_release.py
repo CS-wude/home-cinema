@@ -89,7 +89,9 @@ def source_files():
 
 
 def source_hashes():
-    return file_hashes({str(path): read_file(ROOT, path) for path in source_files()})
+    return file_hashes(
+        {path.as_posix(): read_file(ROOT, path) for path in source_files()}
+    )
 
 
 def native_candidate(hashes):
@@ -138,7 +140,7 @@ def package_native(output, reports, candidate):
             output / f"{platform}-{target}.zip", "w", zipfile.ZIP_DEFLATED
         ) as archive:
             for name, data in products.items():
-                info = zipfile.ZipInfo(str(Path(name).relative_to(relative)))
+                info = zipfile.ZipInfo(Path(name).relative_to(relative).as_posix())
                 info.external_attr = ((ROOT / name).stat().st_mode & 0xFFFF) << 16
                 archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
 
@@ -220,7 +222,7 @@ def build_release(output, *, verification=None, native_reports=(), native_export
     if not (ROOT / "frontend/dist/index.html").is_file():
         raise ValueError("Build frontend before packaging")
     output.mkdir(parents=True, mode=0o700)
-    sources = {str(path): read_file(ROOT, path) for path in source_files()}
+    sources = {path.as_posix(): read_file(ROOT, path) for path in source_files()}
     hashes = file_hashes(sources)
     web = snapshot(ROOT, "frontend/dist")
     code = (
@@ -312,7 +314,7 @@ def build_release(output, *, verification=None, native_reports=(), native_export
         if path.is_file():
             manifest["artifacts"].append(
                 {
-                    "path": str(path.relative_to(output)),
+                    "path": path.relative_to(output).as_posix(),
                     "sha256": digest(path),
                     "byte_length": path.stat().st_size,
                 }

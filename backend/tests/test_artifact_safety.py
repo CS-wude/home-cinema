@@ -113,3 +113,79 @@ def test_native_reports(tmp_path, monkeypatch, variant):
     else:
         with pytest.raises(ValueError):
             release.package_native(tmp_path, reports, candidate)
+
+
+def test_windows_native_manifest_paths(monkeypatch):
+    from pathlib import PureWindowsPath
+
+    files = [
+        PureWindowsPath(r"apps\mobile\App.js"),
+        PureWindowsPath(r"packages\api-client\client.js"),
+    ]
+    monkeypatch.setattr(release, "source_files", lambda: files)
+    monkeypatch.setattr(release, "read_file", lambda root, path: b"source")
+    assert set(release.native_candidate(release.source_hashes())) == {
+        "apps/mobile/App.js",
+        "packages/api-client/client.js",
+    }
+
+
+def test_windows_reader_holds_parents_and_rejects_reparse(tmp_path):
+    from contextlib import contextmanager
+    from scripts.artifact_files import _windows_read
+    import stat
+
+    opened = []
+    held = []
+    unsafe = None
+
+    @contextmanager
+    def acquire(path, directory):
+        held.append(path)
+        opened.append(path)
+        try:
+            attrs = stat.FILE_ATTRIBUTE_DIRECTORY if directory else 0
+            if path == unsafe:
+                attrs |= stat.FILE_ATTRIBUTE_REPARSE_POINT
+            yield attrs, path
+        finally:
+            held.pop()
+
+    def read(path):
+        assert held == [tmp_path, tmp_path / "dir", path]
+        return b"regular"
+
+    relative = release.Path("dir/file")
+    assert _windows_read(tmp_path, relative, acquire, read) == b"regular"
+    for unsafe in (tmp_path, tmp_path / "dir", tmp_path / relative):
+        opened.clear()
+        with pytest.raises(ValueError):
+            _windows_read(
+                tmp_path,
+                relative,
+                acquire,
+                lambda _: pytest.fail("read reparse target"),
+            )
+        assert opened[-1] == unsafe
+        assert not held
+
+
+@pytest.mark.skipif(
+    __import__("os").name != "nt", reason="requires real Windows junction"
+)
+def test_windows_reader_on_disk(tmp_path):
+    from scripts.artifact_files import read_file
+
+    root = tmp_path / "root"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "data").write_bytes(b"external")
+    (root / "data").write_bytes(b"regular")
+    assert read_file(root, "data") == b"regular"
+    subprocess.run(
+        ["cmd", "/d", "/c", "mklink", "/J", str(root / "junction"), str(outside)],
+        check=True,
+    )
+    with pytest.raises(ValueError):
+        read_file(root, "junction/data")
