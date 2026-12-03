@@ -14,8 +14,8 @@ def test_upgrade_preserves_requests(tmp_path):
         con.execute(
             "INSERT INTO requests VALUES('tv',12,'Existing','monitoring','2026-01-01')"
         )
-    assert migrate_database(path) == 2
-    assert migrate_database(path) == 2
+    assert migrate_database(path) == 3
+    assert migrate_database(path) == 3
     with sqlite3.connect(path) as con:
         assert con.execute("SELECT * FROM requests").fetchone() == (
             "tv",
@@ -25,7 +25,7 @@ def test_upgrade_preserves_requests(tmp_path):
             "2026-01-01",
         )
         assert con.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
-        assert con.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 2
+        assert con.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 3
 
 
 def test_failed_migration_rolls_back(tmp_path):

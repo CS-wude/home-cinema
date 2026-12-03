@@ -1,10 +1,16 @@
 from fastapi.testclient import TestClient
 
 
-def test_v1_error_and_legacy_compatibility():
+def test_v1_error_and_legacy_compatibility(tmp_path):
     from backend.app.main import create_app
 
-    client = TestClient(create_app())
+    from backend.app.config import Settings
+
+    client = TestClient(
+        create_app(
+            Settings(tmp_path / "db.sqlite", "test-token-for-family-cinema-123456")
+        )
+    )
     assert client.get("/api/v1/health").status_code == 200
     assert client.get("/api/v1/health").json() == client.get("/api/health").json()
     response = client.get("/api/v1/requests")

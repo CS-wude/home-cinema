@@ -9,6 +9,7 @@ from .config import Settings, current_settings
 from .contracts import ErrorEnvelope, ApiError
 from .db import migrate_database
 from .routers import legacy
+from .routers.auth import router as auth_router, require_admin
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -18,7 +19,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not isinstance(route, APIRoute):
             mounts.append(route)
             continue
-        application.router.routes.append(route)
+        application.add_api_route(
+            route.path,
+            route.endpoint,
+            methods=list(route.methods),
+            dependencies=route.dependencies,
+            response_model=route.response_model,
+            operation_id=route.unique_id,
+            name=route.name,
+        )
         application.add_api_route(
             "/api/v1" + route.path.removeprefix("/api"),
             route.endpoint,
@@ -32,6 +41,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 for code in (401, 403, 404, 422, 502, 503, 504)
             },
         )
+    application.include_router(auth_router)
+    application.dependency_overrides[legacy.authorize] = require_admin
     application.router.routes.extend(mounts)
 
     @application.exception_handler(HTTPException)
