@@ -8,3 +8,20 @@ Changes requested. One P1 and three P2 findings concern R15 delivery. The scoped
 4. **P2 — A verified Web build can be replaced before packaging.** scripts/verify.py:102-107 records source hashes only. scripts/build_release.py:126-144 checks that index.html exists and that source hashes match, then archives the current ignored dist tree. Restoring an earlier dist after successful verification produces a release marked passed containing an older UI, including its service worker. Record the complete generated Web file set and digests upon verification and validate the exact bytes packaged, or build and verify the packaged output in one isolated operation. Regression: substitute index.html, remove an asset, or add an unexpected asset with unchanged source hashes and require packaging to reject the mismatch.
 
 Verification scope: static integration review informed by the candidate change map, feature matrix, operations and task reviews, plus a temporary CLI entry-point check. Existing full suite results were provided by the integrator. No SDK install, real service or device test was performed.
+
+## Scoped re-review, 0d1adc7
+
+1. **ADDRESSED.** The archive writer consumes snapshots read through no-follow descriptors on POSIX. Clean wheel staging uses the captured source bytes. The added fixture cases cover linked source and Web files.
+2. **ADDRESSED.** The maintenance script now initializes the direct invocation import path. The subprocess regression exercises dependency-only checkout backup and restore.
+3. **ADDRESSED on the review host.** Native build products and source inputs are hashed and validated before packaging. Duplicate platforms and substituted products are rejected, and absent SDK builds retain not_run.
+4. **ADDRESSED.** The release verifies the full Web file map and archives the same captured bytes. Changes, unexpected additions and omissions invalidate passed verification.
+
+**New P2 — Windows verification and Android build tooling cannot read candidate files.** scripts/artifact_files.py:13–22 directly uses POSIX-only O_NOFOLLOW, O_DIRECTORY and open(dir_fd=...), including when invoked by scripts/verify.py:14 and scripts/build_mobile.py:173. On Windows the first source hash fails before a fully provisioned Android host reaches Gradle. Additionally scripts/build_release.py:92–105 serializes paths with str(Path), then selects mobile inputs with forward-slash prefixes; Windows project paths would fail that selection even after fixing the reads. Restore platform-safe reads with equivalent reparse-point rejection and use POSIX-relative strings as manifest keys on every host. Regression: on Windows hash regular sources, reject junctions and file symlinks without reading their targets, assert native_candidate contains app/client files, and round-trip the same fixture through candidate and packaging on Windows and POSIX. This is a source-level compatibility defect independent of the unrun SDK tests.
+
+Static review only for this wave. The fix report records 19 focused tests passing, and the parent owns the integrated rerun.
+
+## Windows residual re-review, 154e71e
+
+**Spec: ADDRESSED. Quality: approved within the fix range.** Windows now opens each component with OPEN_REPARSE_POINT, checks attributes on the opened handle, and retains the root and ancestor handles until the final read completes. The source, Web, native product and archive manifest paths use POSIX separators. The added tests check native input selection with Windows path objects, parent handle lifetimes and rejection before reading a reparse target. No new P1/P2 finding in the three changed files.
+
+The implementation report records 21 focused tests passed and one platform-gated Windows junction test skipped. This was a static re-review. Actual Windows execution and native SDK builds remain not_run.
