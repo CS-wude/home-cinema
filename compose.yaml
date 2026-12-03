@@ -1,0 +1,13 @@
+services:
+  cinema:
+    build: .
+    env_file: .env
+    environment:
+      CINEMA_DATA: /data
+    ports:
+      - "127.0.0.1:8262:8262"
+    volumes:
+      - cinema-data:/data
+    restart: unless-stopped
+volumes:
+  cinema-data:

@@ -1,0 +1,14 @@
+.venv/
+.env
+data/
+__pycache__/
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+backups/
+recovered/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+report-*.json
