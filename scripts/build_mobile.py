@@ -14,13 +14,6 @@ from pathlib import Path
 MOBILE = Path(__file__).resolve().parents[1] / "apps" / "mobile"
 
 
-def digest_stream(stream):
-    digest = hashlib.sha256()
-    for block in iter(lambda: stream.read(1024 * 1024), b""):
-        digest.update(block)
-    return digest.hexdigest()
-
-
 def build_mobile(platform: str, target: str) -> dict:
     now = lambda: datetime.now(timezone.utc).isoformat()
     start = now()
@@ -141,8 +134,6 @@ def build_mobile(platform: str, target: str) -> dict:
             )
             if key_result.returncode:
                 return finish("failed", "Local development key generation failed")
-        artifacts = work / "app/build/outputs/apk/debug"
-        pattern = "*.apk"
     elif platform == "ios" and target == "simulator":
         work = MOBILE / "ios"
         command = [
@@ -172,10 +163,14 @@ def build_mobile(platform: str, target: str) -> dict:
             return finish("not_run", "Full Xcode unavailable")
         if not (work / "app.xcworkspace").exists():
             return finish("not_run", "Local CocoaPods workspace unavailable")
-        artifacts = work / "build/Build/Products/Debug-iphonesimulator"
-        pattern = "*.app"
     else:
         raise ValueError("Use android debug or ios simulator")
+    if __package__ in (None, ""):
+        sys.path.insert(0, str(MOBILE.parents[1]))
+    from scripts.artifact_files import native_products, hashes
+    from scripts.build_release import native_candidate, source_hashes
+
+    candidate = native_candidate(source_hashes())
     build_start = now()
     report["steps"].append(
         {
@@ -199,14 +194,14 @@ def build_mobile(platform: str, target: str) -> dict:
         "path": str(log_path),
         "sha256": hashlib.sha256(log_path.read_bytes()).hexdigest(),
     }
-    files = list(artifacts.glob(pattern)) if result.returncode == 0 else []
-    for artifact in files:
-        for file in sorted(artifact.rglob("*")) if artifact.is_dir() else [artifact]:
-            if file.is_file():
-                with file.open("rb") as stream:
-                    report["artifacts"].append(
-                        {"path": str(file), "sha256": digest_stream(stream)}
-                    )
+    if result.returncode == 0:
+        products = native_products(MOBILE.parents[1], platform)
+        report["artifacts"] = [
+            {"path": name, "sha256": value} for name, value in hashes(products).items()
+        ]
+        if candidate != native_candidate(source_hashes()):
+            return finish("failed", "Build sources changed")
+        report["source_hashes"] = candidate
     status = "passed" if report["artifacts"] else "failed"
     report["steps"].append(
         {

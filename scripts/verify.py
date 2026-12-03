@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def run(output=None):
+    from scripts.artifact_files import hashes, snapshot
     from scripts.build_release import source_hashes
 
     before = source_hashes()
@@ -92,7 +93,8 @@ def run(output=None):
                 "OpenAPI differs; regenerate and review the candidate schema"
             )
         report["checks"].append({"name": "openapi-consistency", "status": "passed"})
-        sw = (ROOT / "frontend/dist/sw.js").read_text()
+        web = snapshot(ROOT, "frontend/dist")
+        sw = web["sw.js"].decode()
         for asset in (ROOT / "frontend/dist/assets").glob("*"):
             if asset.suffix in (".js", ".css") and "/assets/" + asset.name not in sw:
                 raise RuntimeError("Offline shell missing " + asset.name)
@@ -104,6 +106,7 @@ def run(output=None):
             raise RuntimeError(
                 "Source changed during verification; rerun for the final candidate"
             )
+        report["web_hashes"] = hashes(web)
         report["source_hashes"] = after
         report["status"] = "passed"
     except Exception as error:

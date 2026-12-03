@@ -76,3 +76,33 @@ def test_bad_key_restore_can_retry_same_destination(tmp_path):
         tmp_path / "restored",
         key_path=s.path.parent / "sources.key",
     )
+
+
+def test_direct_cli_backup_restore(tmp_path):
+    import os
+    import sys
+    import subprocess
+    from scripts.cinema import PROJECT
+
+    store = PersonalStore(tmp_path / "live/cinema.sqlite")
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    for action, source, output in [
+        ("backup", store.path, tmp_path / "backup"),
+        ("restore", tmp_path / "backup", tmp_path / "restore"),
+    ]:
+        subprocess.run(
+            [
+                sys.executable,
+                str(PROJECT / "scripts/cinema.py"),
+                action,
+                "--source",
+                str(source),
+                "--output",
+                str(output),
+            ],
+            check=True,
+            cwd=tmp_path,
+            env=env,
+        )
+    assert (tmp_path / "restore/cinema.sqlite").is_file()

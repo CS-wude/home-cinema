@@ -30,3 +30,12 @@
     padding-left: 96px;
   }
 }
+
+.account-page > .actions[role="group"] {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.account-page > .actions[role="group"] > button {
+  white-space: nowrap;
+}
