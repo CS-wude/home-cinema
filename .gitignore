@@ -12,3 +12,6 @@ recovered/
 *.sqlite-wal
 *.sqlite-shm
 report-*.json
+
+.venv312/
+.superpowers/

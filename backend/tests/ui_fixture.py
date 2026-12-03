@@ -8,7 +8,7 @@ from pathlib import Path
 
 import uvicorn
 
-from backend.app import main
+from backend.app.routers import legacy as main
 
 added = []
 paused = False
@@ -162,4 +162,6 @@ if __name__ == "__main__":
             con.execute(
                 "INSERT INTO requests(kind,external_id,title,state) VALUES('tv',12,'测试剧集 · UI fixture','monitoring')"
             )
-        uvicorn.run(main.app, host="127.0.0.1", port=8263)
+        from backend.app.main import create_app
+
+        uvicorn.run(create_app(), host="127.0.0.1", port=8263)

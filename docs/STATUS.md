@@ -46,3 +46,15 @@ https://github.com/Sonarr/Sonarr/blob/develop/src/Sonarr.Api.V3/openapi.json
 ## 全部代码开发规划
 
 已创建 docs/superpowers/plans/2026-12-02-full-code-roadmap.md，关联完整规格和5个子计划、22个任务。覆盖R01—R15；本次仅新增规划文档，没有实施这些新任务，也未修改现有业务代码。
+
+## 完整计划执行：基础底座检查点
+
+- 独立Git仓已建立，分支 development/full-product，原型基线 2e18372；没有远端推送。
+- Python 3.12.14 开发环境 .venv312；.python-version 和 pyproject 明确新运行时。旧 .venv 暂留，不用于本阶段验证。
+- main.py 已成为应用工厂；组件连接、配置、数据库、旧路由分开；Web入口与App组件分开。旧路由仍待按业务域继续拆分。
+- SQLite WAL、带校验和的事务迁移、旧记录保留、失败回滚、实例配置隔离已验证。
+- /api/v1 与旧 /api 并存，统一错误格式；Web已切换版本化接口。共享TS客户端和OpenAPI生成工具已加入。
+- 持久任务有唯一操作键、冲突意图拒绝、租约围栏、过期恢复、超时核对、退避、取消与事务outbox；Worker尚未连接具体媒体处理器。
+- 本检查点：56项Python测试、3项客户端测试、Web构建、共享客户端类型检查通过。第三方测试依赖存在anyio弃用提示，Node类型变换带实验性提示；无测试失败。
+- A1/A2/A4是分阶段实现进度，不等同整个A阶段完成；A3成员权限尚未实现。B—E未开始，不宣称全部代码完成。
+- 未部署、未启动媒体组件、未执行真实下载或设备验收；本次没有打开浏览器。

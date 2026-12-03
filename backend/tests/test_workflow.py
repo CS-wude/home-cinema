@@ -1,6 +1,6 @@
 """Application contract workflow using an isolated upstream, not real-media acceptance."""
 
-from backend.app import main
+from backend.app.routers import legacy as main
 from backend.tests import ui_fixture
 from backend.tests.test_api import client, AUTH
 

@@ -4,7 +4,7 @@ export async function api<T>(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  const response = await fetch("/api/" + path, {
+  const response = await fetch("/api/v1/" + path, {
     method: body ? "POST" : "GET",
     headers: {
       Authorization: "Bearer " + token,
@@ -21,7 +21,9 @@ export async function api<T>(
   }
   if (!response.ok)
     throw Error(
-      typeof result.detail === "string" ? result.detail : "请求参数不正确",
+      typeof result.error?.message === "string"
+        ? result.error.message
+        : "请求参数不正确",
     );
   return result;
 }

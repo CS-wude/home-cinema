@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 os.environ["CINEMA_TOKEN"] = "test-token-for-family-cinema-123456"
 from fastapi.testclient import TestClient
 from fastapi import HTTPException
-from backend.app import main
+from backend.app.routers import legacy as main
 
 client = TestClient(main.app)
 AUTH = {"Authorization": "Bearer " + os.environ["CINEMA_TOKEN"]}

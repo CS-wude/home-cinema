@@ -46,12 +46,12 @@ export function TrackingPanel({ token }: { token: string }) {
       pending = true;
       controller = new AbortController();
       try {
-        const response = await fetch("/api/tracking", {
+        const response = await fetch("/api/v1/tracking", {
           headers: { Authorization: "Bearer " + token },
           signal: controller.signal,
         });
         const data = await response.json();
-        if (!response.ok) throw Error(data.detail || "状态读取失败");
+        if (!response.ok) throw Error(data.error?.message || "状态读取失败");
         if (active) {
           setItems(data);
           setError("");
@@ -80,12 +80,15 @@ export function TrackingPanel({ token }: { token: string }) {
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await fetch(`/api/tracking/tv/${selected}/episodes`, {
-          headers: { Authorization: "Bearer " + token },
-          signal: controller.signal,
-        });
+        const response = await fetch(
+          `/api/v1/tracking/tv/${selected}/episodes`,
+          {
+            headers: { Authorization: "Bearer " + token },
+            signal: controller.signal,
+          },
+        );
         const data = await response.json();
-        if (!response.ok) throw Error(data.detail || "集数读取失败");
+        if (!response.ok) throw Error(data.error?.message || "集数读取失败");
         if (active) setDetail(data);
       } catch (e) {
         if (active)

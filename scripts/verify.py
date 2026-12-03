@@ -13,6 +13,25 @@ def run():
         [sys.executable, "-m", "pytest", "backend/tests", "-q"], cwd=ROOT, check=True
     )
     subprocess.run(["npm", "run", "build"], cwd=ROOT / "frontend", check=True)
+    subprocess.run(
+        [
+            str(ROOT / "frontend/node_modules/.bin/tsc"),
+            "-p",
+            "packages/api-client/tsconfig.json",
+        ],
+        cwd=ROOT,
+        check=True,
+    )
+    subprocess.run(
+        [
+            "node",
+            "--experimental-transform-types",
+            "--test",
+            "packages/api-client/tests/client.test.ts",
+        ],
+        cwd=ROOT,
+        check=True,
+    )
     from backend.app.main import app
 
     actual = app.openapi()

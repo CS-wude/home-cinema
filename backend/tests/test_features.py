@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 from fastapi import HTTPException
-from backend.app import main
+from backend.app.routers import legacy as main
 from backend.tests.test_api import client, AUTH
 from scripts.cinema import backup, restore, setup
 

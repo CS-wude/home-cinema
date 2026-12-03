@@ -18,10 +18,10 @@ React + TypeScript、FastAPI、SQLite。统一家庭入口，接入 Sonarr、Rad
 
 ## 开发启动
 
-需要 Python 3.9+（建议 3.12）、Node 24。
+需要 Python 3.12+、Node 24。
 
 ```sh
-python3 -m venv .venv
+python3.12 -m venv .venv
 .venv/bin/pip install -r backend/requirements-dev.txt
 .venv/bin/python scripts/cinema.py init
 cd frontend
